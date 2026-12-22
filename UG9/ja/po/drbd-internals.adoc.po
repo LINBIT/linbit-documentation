@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: documentation@linbit.com\n"
-"POT-Creation-Date: 2026-03-06 10:19+0900\n"
-"PO-Revision-Date: 2026-03-05 13:55+0900\n"
+"POT-Creation-Date: 2026-12-21 16:27+0900\n"
+"PO-Revision-Date: 2026-12-10 10:35+0900\n"
 "Last-Translator: 黒木　博 <h-kuroki@sios.com>\n"
 "Language-Team: \n"
 "Language: ja\n"
@@ -259,6 +259,31 @@ msgstr ""
 msgid "External metadata requires a minimum of a 1MB device size."
 msgstr "外部メータデータは少なくとも1MBのデバイスサイズを必要とします。"
 
+#. type: Block title
+#, no-wrap
+msgid "Addressing metadata by index"
+msgstr "インデックスによるメタデータのアドレス指定"
+
+#. type: Plain text
+msgid ""
+"A single metadata device can hold the metadata for several replicated "
+"devices.  Each replicated device then addresses its own metadata by a "
+"numeric index, as in `meta-disk /dev/sdb1 [0];`.  An index occupies a fixed "
+"slot of 128 MiB, which covers a replicated device of at most 4 TiB with two "
+"cluster nodes.  If you specify the metadata device without an index, as in "
+"`meta-disk /dev/sdb1;`, that device holds the metadata for a single "
+"replicated device.  DRBD then derives the metadata size from the size of the "
+"lower-level device."
+msgstr ""
+"単一のメタデータ デバイスは、複数の複製されたデバイスのメタデータを保持できま"
+"す。  次に、複製された各デバイスは、「meta-disk /dev/sdb1 [0];」のように、数"
+"値インデックスによって自身のメタデータをアドレス指定します。  インデックスは "
+"128 MiB の固定スロットを占有します。これは、2 つのクラスター ノードを持つ最"
+"大 4 TiB の複製デバイスをカバーします。  「meta-disk /dev/sdb1;」のように、イ"
+"ンデックスなしでメタデータ デバイスを指定すると、そのデバイスは単一の複製デバ"
+"イスのメタデータを保持します。  その後、DRBD は下位レベルのデバイスのサイズか"
+"らメタデータのサイズを導出します。"
+
 #. type: Title ====
 #, no-wrap
 msgid "Estimating metadata size"
@@ -282,30 +307,37 @@ msgstr "images/metadata-size-exact.svg"
 
 #. type: Plain text
 msgid ""
-"*_C~s~_* is the data device size in sectors, and *_N_* is the number of "
-"peers."
+"*_C~s~_* is the data device size in sectors, and *_N_* is the maximum number "
+"of peer bitmap slots configured in the metadata (`bm-max-peers`)."
 msgstr ""
-"*_C~s~_* はセクタ単位のデータデバイスサイズです。 *_N_* は対向ノードの数で"
-"す。"
+"*_C~s~_* はセクタ単位のデータ デバイス サイズ、*_N_* はメタデータ (`bm-max-"
+"peers`) で設定されたピア ビットマップ スロットの最大数です。"
 
-#. If
-#. you are using the <<al-stripe,al-stripes>> setting, additional space of size
-#. _al-stripes_ times _al-strip-size_ is required.
+#. type: Plain text
+#, no-wrap
+msgid ""
+"These formulas assume the default bitmap granularity of 4 KiB per bit.\n"
+"The size of the bitmap portion of the metadata is inversely proportional to the \n"
+"  <<s-bitmap-granularity,bitmap granularity>>.\n"
+msgstr "これらの式は、デフォルトのビットマップ粒度が 1 ビットあたり 4 KiB であることを前提としています。メタデータのビットマップ部分のサイズは、<<s-bitmap-granularity,bitmap granularity>> に反比例します。\n"
+
 #. type: Plain text
 msgid ""
-"You may retrieve the device size (in bytes) by issuing `blockdev --getsize64 "
+"You can retrieve the device size (in bytes) by issuing `blockdev --getsize64 "
 "<device>`; to convert to MB, divide by 1048576 (= 2^20^ or 1024^2^)."
 msgstr ""
-"デバイスサイズは(バイト単位で) `blockdev --getsize64 <device>` を実行して取得"
-"できます。MBに変換するときは1048576で割ってください(= 2^20^または1024^2^)"
+"`blockdev --getsize64 <device>` を発行すると、デバイス サイズ (バイト単位) を"
+"取得できます。 MB に変換するには、1048576 (= 2^20^ または 1024^2^) で割りま"
+"す。"
 
 #. type: Plain text
 msgid ""
-"In practice, you may use a reasonably good approximation, given below. Note "
-"that in this formula, the unit is megabytes, not sectors:"
+"In practice, you can use a reasonably good approximation, as shown in the "
+"following example. Note that in this formula, the unit is megabytes, not "
+"sectors:"
 msgstr ""
-"実際には、次の計算で得られる大まかな見積りで十分です。この式では、単位はセク"
-"タではなくメガバイトである点に注意してください。"
+"実際には、次の例に示すように、かなり適切な近似を使用できます。この式では、単"
+"位がセクターではなくメガバイトであることに注意してください。"
 
 #. type: Block title
 #, no-wrap
@@ -316,6 +348,304 @@ msgstr "DRBDメタデータサイズの見積り(概算)"
 #, no-wrap
 msgid "images/metadata-size-approx.svg"
 msgstr "images/metadata-size-approx.svg"
+
+#. type: Title ====
+#, no-wrap
+msgid "Bitmap granularity"
+msgstr "ビットマップの粒度"
+
+#. type: Index entry
+msgid "bitmap granularity"
+msgstr "ビットマップの粒度"
+
+#. type: Plain text
+msgid ""
+"Each bit in the <<s-quick-sync-bitmap,quick-sync bitmap>> covers a fixed "
+"chunk of the lower-level device.  That chunk is a bitmap block, and its size "
+"is the bitmap granularity.  Up to and including DRBD 9.2, the bitmap block "
+"was always 4 KiB.  Since DRBD 9.3 and `drbd-utils` 9.33, you can choose the "
+"bitmap granularity when you create the metadata, by passing the `--bitmap-"
+"block-size` option to `drbdadm create-md`:"
+msgstr ""
+"<<s-quick-sync-bitmap,quick-sync bitmap>> の各ビットは、下位レベルのデバイス"
+"の固定チャンクをカバーします。  そのチャンクはビットマップ ブロックであり、そ"
+"のサイズがビットマップの粒度です。  DRBD 9.2 までは、ビットマップ ブロックは"
+"常に 4 KiB でした。  DRBD 9.3 および `drbd-utils` 9.33 以降、`--bitmap-block-"
+"size` オプションを `drbdadm create-md` に渡すことで、メタデータを作成するとき"
+"にビットマップの粒度を選択できます。"
+
+#. type: delimited block -
+#, no-wrap
+msgid "# drbdadm create-md --bitmap-block-size=64k <resource>\n"
+msgstr "# drbdadm create-md --bitmap-block-size=64k <resource>\n"
+
+#. type: Plain text
+msgid ""
+"Permitted values are the powers of two from 4 KiB up to 1 MiB: `4k`, `8k`, "
+"`16k`, `32k`, `64k`, `128k`, `256k`, `512k`, and `1M`.  The default is `4k`."
+msgstr ""
+"許可される値は、4 KiB から 1 MiB までの 2 のべき乗、「4k」、「8k」、「16k」、"
+"「32k」、「64k」、「128k」、「256k」、「512k」、「1M」です。  デフォルトは"
+"「4k」です。"
+
+#. type: Plain text
+msgid ""
+"Bitmap granularity is a property of the metadata itself.  DRBD reads it from "
+"the metadata when it attaches to the lower-level device.  You do not "
+"configure it in the DRBD configuration file (`drbd.conf`)."
+msgstr ""
+"ビットマップの粒度はメタデータ自体のプロパティです。  DRBD は、下位レベルのデ"
+"バイスに接続するときにメタデータからそれを読み取ります。  DRBD 設定ファイル "
+"(`drbd.conf`) では設定しません。"
+
+#. type: Plain text
+msgid ""
+"The type of metadata you configure determines which granularities you can "
+"create.  To use a granularity other than 4 KiB, put the metadata in an area "
+"whose size derives from the device size, that is, `meta-disk internal;` or "
+"an external `meta-disk` specified without an index.  <<s-external-meta-data,"
+"Metadata addressed by a numeric index>> occupies a slot of fixed size and "
+"fixed offsets that DRBD accepts only at 4096 bytes per bitmap bit."
+msgstr ""
+"構成するメタデータのタイプによって、作成できる粒度が決まります。  4 KiB 以外"
+"の粒度を使用するには、デバイス サイズからサイズが導出される領域、つまりイン"
+"デックスなしで指定された「内部メタディスク」または外部「メタディスク」にメタ"
+"データを配置します。  <<s-external-meta-data,数値インデックスによってアドレス"
+"指定されるメタデータ>> は、DRBD がビットマップ ビットあたり 4096 バイトでのみ"
+"受け入れる固定サイズおよび固定オフセットのスロットを占有します。"
+
+#. type: Plain text
+msgid ""
+"The `drbdadm create-md` command will fail with an error if you specify `--"
+"bitmap-block-size` for metadata at an index."
+msgstr ""
+"インデックスのメタデータに `--bitmap-block-size` を指定すると、`drbdadm "
+"create-md` コマンドはエラーで失敗します。"
+
+#. type: Title =====
+#, no-wrap
+msgid "Effects of granularity on bitmap size and resynchronization data"
+msgstr "ビットマップ サイズと再同期データに対する粒度の影響"
+
+#. type: Plain text
+msgid ""
+"A coarser bitmap describes the same lower-level device with fewer bits.  The "
+"bitmap that DRBD holds in memory shrinks along with the on-disk bitmap.  At "
+"the default 4 KiB per bit, the bitmap occupies about 32 MiB per TiB of "
+"storage and per peer bitmap slot.  At 1 MiB per bit, the same storage and "
+"slot occupy about 128 KiB."
+msgstr ""
+"より粗いビットマップは、より少ないビットで同じ下位レベルのデバイスを記述しま"
+"す。  DRBD がメモリ内に保持するビットマップは、ディスク上のビットマップととも"
+"に縮小します。  デフォルトのビットあたり 4 KiB では、ビットマップはストレージ"
+"の TiB あたり、およびピア ビットマップ スロットあたり約 32 MiB を占有しま"
+"す。  ビットあたり 1 MiB では、同じストレージとスロットが約 128 KiB を占有し"
+"ます。"
+
+#. type: Plain text
+msgid ""
+"The tradeoff for reducing the on-disk and in-memory bitmap size this way is "
+"the amount of resynchronization data.  The bitmap block is the smallest unit "
+"that DRBD tracks and resynchronizes.  A write to a single sector within a "
+"bitmap block marks the entire block out of sync, and a later "
+"resynchronization transfers the whole block across the network connection.  "
+"A granularity much coarser than the writes that arrive at the DRBD device "
+"marks more data out of sync than the writes actually changed.  A "
+"resynchronization then transfers more data than needed and takes longer."
+msgstr ""
+"この方法でディスク上およびメモリ内のビットマップ サイズを削減する場合のトレー"
+"ドオフは、再同期データの量です。  ビットマップ ブロックは、DRBD が追跡および"
+"再同期する最小単位です。  ビットマップ ブロック内の 1 つのセクターに書き込む"
+"と、ブロック全体が同期していないことがマークされ、その後の再同期により、ブ"
+"ロック全体がネットワーク接続を介して転送されます。  DRBD デバイスに到着する書"
+"き込みよりも粒度がはるかに粗い場合、実際に変更された書き込みよりも多くのデー"
+"タが非同期としてマークされます。  再同期では、必要以上に多くのデータが転送さ"
+"れるため、時間がかかります。"
+
+#. type: Title =====
+#, no-wrap
+msgid "Choosing a granularity"
+msgstr "粒度の選択"
+
+#. type: Plain text
+msgid ""
+"Align the bitmap granularity with the size of the writes that arrive at the "
+"DRBD device.  Many databases, for example, PostgreSQL and Microsoft SQL "
+"Server, write in units of 8 KiB.  Under such a workload, a 4 KiB granularity "
+"adds no precision.  Each 8 KiB write that is aligned to an 8 KiB boundary "
+"spans two bits in the quick-sync bitmap, and never sets one without the "
+"other.  Using an 8 KiB granularity, rather than the 4 KiB default, reduces "
+"the bitmap size by half and adds no resynchronization data.  The same "
+"reasoning applies to file system block sizes, and to the allocation sizes of "
+"any storage layer stacked on top of DRBD."
+msgstr ""
+"ビットマップの粒度を DRBD デバイスに到着する書き込みのサイズに合わせます。  "
+"PostgreSQL や Microsoft SQL Server などの多くのデータベースは、8 KiB 単位で書"
+"き込みます。  このようなワークロードでは、4 KiB の粒度では精度が向上しませ"
+"ん。  8 KiB 境界に合わせて調整された各 8 KiB 書き込みは、クイック同期ビット"
+"マップの 2 ビットにまたがり、一方を設定せずに他方を設定することはありませ"
+"ん。  デフォルトの 4 KiB ではなく 8 KiB の粒度を使用すると、ビットマップ サイ"
+"ズが半分に減り、再同期データは追加されません。  同じ理由が、ファイル システム"
+"のブロック サイズと、DRBD の上にスタックされたストレージ レイヤーの割り当てサ"
+"イズにも当てはまります。"
+
+#. type: Title =====
+#, no-wrap
+msgid "Using different granularities on peer nodes"
+msgstr "ピアノードで異なる粒度を使用する"
+
+#. type: Plain text
+msgid ""
+"The bitmap granularity is a property of the metadata on each node, not of "
+"the resource or of the connection.  Nodes within one cluster can use "
+"different granularities.  DRBD exchanges bitmaps between peers in an "
+"encoding that does not depend on the granularity.  The receiving node "
+"converts the bitmap to its own granularity, setting a bit if any of the "
+"incoming bits that it covers was set.  No out-of-sync information is lost in "
+"the conversion."
+msgstr ""
+"ビットマップの粒度は、リソースや接続のプロパティではなく、各ノードのメタデー"
+"タのプロパティです。  1 つのクラスター内のノードは、異なる粒度を使用できま"
+"す。  DRBD は、粒度に依存しないエンコーディングでピア間でビットマップを交換し"
+"ます。  受信ノードはビットマップを独自の粒度に変換し、対象となる受信ビットの"
+"いずれかが設定されている場合はビットを設定します。  変換中に非同期情報が失わ"
+"れることはありません。"
+
+#. type: Plain text
+msgid ""
+"You can therefore change the granularity of a cluster one node at a time.  "
+"Re-create or convert the metadata on each node in turn, as described in <<s-"
+"bitmap-granularity-changing>>.  This procedure takes the resource down only "
+"on the node you are working on."
+msgstr ""
+"したがって、クラスターの粒度は一度に 1 ノードずつ変更できます。  <<s-bitmap-"
+"granularity-changing>> で説明されているように、各ノードでメタデータを順番に再"
+"作成または変換します。  この手順では、作業中のノード上でのみリソースを停止し"
+"ます。"
+
+#. type: Plain text
+msgid ""
+"Use a granularity other than 4 KiB only when every node runs DRBD 9.3 or "
+"later.  A peer running an earlier version assumes 4 KiB per bit, and DRBD "
+"logs `My bitmap granularity is <value>. Upgrade this peer to make it aware.` "
+"A resynchronization to such a peer can repeat without completing."
+msgstr ""
+"すべてのノードが DRBD 9.3 以降を実行している場合にのみ、4 KiB 以外の粒度を使"
+"用してください。  以前のバージョンを実行しているピアはビットあたり 4 KiB を想"
+"定しており、DRBD は「私のビットマップ粒度は <値> です」とログに記録します。こ"
+"のピアをアップグレードして認識できるようにします。` このようなピアへの再同期"
+"は、完了せずに繰り返すことができます。"
+
+#. type: Title =====
+#, no-wrap
+msgid "Reading the current granularity"
+msgstr "現在の粒度の読み取り"
+
+#. type: Plain text
+msgid ""
+"The `drbdadm dump-md` command reports the bitmap granularity in bytes, as "
+"`bm-byte-per-bit`:"
+msgstr ""
+"「drbdadm dump-md」コマンドは、ビットマップ粒度をバイト単位で「bm-byte-per-"
+"bit」として報告します。"
+
+#. type: delimited block -
+#, no-wrap
+msgid "# drbdadm dump-md --force <resource> | grep bm-byte-per-bit\n"
+msgstr "# drbdadm dump-md --force <リソース> | grep bm-バイト/ビット\n"
+
+#. type: Plain text
+msgid "Output will look similar to this:"
+msgstr "出力は次のようになります:"
+
+#. type: delimited block -
+#, no-wrap
+msgid "bm-byte-per-bit 4096;\n"
+msgstr "bm-byte-per-bit 4096;\n"
+
+#. type: Plain text
+msgid ""
+"Use the `--force` option for convenience.  Using it allows the dump to run "
+"while the resource is attached, without needing user confirmation.  The "
+"granularity is fixed for the lifetime of the metadata, so the value reported "
+"for `bm-byte-per-bit` is accurate whether or not the resource is running."
+msgstr ""
+"便宜上、「--force」オプションを使用してください。  これを使用すると、リソース"
+"が接続されている間、ユーザーの確認を必要とせずにダンプを実行できます。  粒度"
+"はメタデータの存続期間にわたって固定されるため、リソースが実行されているかど"
+"うかに関係なく、「bm-byte-per-bit」として報告される値は正確です。"
+
+#. type: Title =====
+#, no-wrap
+msgid "Changing the granularity of existing metadata"
+msgstr "既存のメタデータの粒度の変更"
+
+#. type: Plain text
+msgid ""
+"The granularity determines the layout of the metadata, so you cannot change "
+"the granularity of existing metadata without rewriting that metadata.  You "
+"can re-create the metadata with `drbdadm create-md --bitmap-block-"
+"size=<value>`.  This discards the out-of-sync information and causes a full "
+"resynchronization afterward.  Until that resynchronization completes, the "
+"node has an _Inconsistent_ <<s-disk-states,disk state>> and cannot take over "
+"the service from its peer.  Refer to <<s-fixed_rate_synchronization>> to "
+"estimate how long that resynchronization takes."
+msgstr ""
+"粒度によってメタデータのレイアウトが決定されるため、既存のメタデータの粒度を"
+"変更するには、そのメタデータを書き換える必要があります。  `drbdadm create-md "
+"--bitmap-block-size=<value>` を使用してメタデータを再作成できます。  これによ"
+"り、非同期情報が破棄され、その後完全な再同期が行われます。  再同期が完了する"
+"まで、ノードは_Inconsistent_<<s-disk-states,disk state>>となり、ピアからサー"
+"ビスを引き継ぐことができません。  再同期にかかる時間を見積もるには、<<s-"
+"fixed_rate_synchronization>> を参照してください。"
+
+#. type: Plain text
+msgid ""
+"To preserve the out-of-sync information, convert a metadata dump instead.  "
+"Both procedures require the resource to be down on the node you are "
+"changing, so the difference is what happens after you bring it back up.  "
+"After you restore a converted dump, the node resynchronizes only the blocks "
+"that were already out of sync, not the whole device.  Run the following "
+"commands with the resource down on the node you are converting."
+msgstr ""
+"非同期情報を保存するには、代わりにメタデータ ダンプを変換します。  どちらの手"
+"順でも、変更するノード上のリソースが停止している必要があるため、違いは、ノー"
+"ドを復旧した後に何が起こるかです。  変換されたダンプを復元した後、ノードはデ"
+"バイス全体ではなく、すでに同期していなかったブロックのみを再同期します。  変"
+"換しているノード上のリソースを停止した状態で、次のコマンドを実行します。"
+
+#. type: delimited block -
+#, no-wrap
+msgid ""
+"# drbdmeta_cmd=$(drbdadm -d dump-md <resource>)\n"
+"# ${drbdmeta_cmd} > /tmp/md.dump\n"
+"# ${drbdmeta_cmd/dump-md/convert-dump} /tmp/md.dump --bitmap-block-size=64k > /tmp/md-64k.dump\n"
+"# ${drbdmeta_cmd/dump-md/restore-md} /tmp/md-64k.dump\n"
+msgstr ""
+"# drbdmeta_cmd=$(drbdadm -d dump-md <resource>)\n"
+"# ${drbdmeta_cmd} > /tmp/md.dump\n"
+"# ${drbdmeta_cmd/dump-md/convert-dump} /tmp/md.dump --bitmap-block-size=64k > /tmp/md-64k.dump\n"
+"# ${drbdmeta_cmd/dump-md/restore-md} /tmp/md-64k.dump\n"
+
+#. type: Plain text
+msgid ""
+"Refer to the `drbdmeta` man page from `drbd-utils` 9.35 or later for the "
+"conversion rules."
+msgstr ""
+"変換ルールについては、`drbd-utils` 9.35 以降の `drbdmeta` マニュアル ページを"
+"参照してください。"
+
+#. type: Plain text
+msgid ""
+"The `--bitmap-block-size` option with the `create-md` command is available "
+"since `drbd-utils` version 9.33.  The `convert-dump` command is available "
+"since `drbd-utils` 9.35.  With earlier versions, re-creating the metadata is "
+"the only way to change the granularity."
+msgstr ""
+"「create-md」コマンドの「--bitmap-block-size」オプションは、「drbd-utils」"
+"バージョン 9.33 以降で使用できます。  「convert-dump」コマンドは、「drbd-"
+"utils」9.35 以降で使用できます。  以前のバージョンでは、メタデータを再作成す"
+"ることが粒度を変更する唯一の方法です。"
 
 #. type: Title ===
 #, no-wrap
@@ -478,10 +808,13 @@ msgstr "履歴UUID"
 
 #. type: Plain text
 msgid ""
-"These are the identifiers of data generations preceding the current one, "
-"sized to have one slot per (possible) peer."
+"These are the identifiers of preceding data generations, maintained as a "
+"rolling history. New entries are pushed to the front, and older entries are "
+"shifted out when the buffer is full."
 msgstr ""
-"現在のものより以前のデータ世代の識別子で、リモートホストごとに1スロットです。"
+"これらは、ローリング履歴として維持される、前のデータ世代の識別子です。新しい"
+"エントリは前面にプッシュされ、バッファがいっぱいになると古いエントリがシフト"
+"アウトされます。"
 
 #. type: Title ====
 #, no-wrap
@@ -990,18 +1323,23 @@ msgstr ""
 
 #. type: Plain text
 msgid ""
-"In the quick-sync bitmap, one bit represents a 4-KiB chunk of on-disk data. "
-"If the bit is cleared, it means that the corresponding block is still in "
-"sync with the peer node. That implies that the block has not been written to "
-"since the time of disconnection. Conversely, if the bit is set, it means "
-"that the block has been modified and needs to be re-synchronized whenever "
-"the connection becomes available again."
+"In the quick-sync bitmap, one bit represents a chunk of on-disk data.  By "
+"default, each bit covers 4 KiB.  Since DRBD 9.3, you can configure this up "
+"to 1 MiB per bit, as described in <<s-bitmap-granularity>>.  If the bit is "
+"cleared, it means that the corresponding block is still in sync with the "
+"peer node. That implies that the block has not been written to since the "
+"time of disconnection. Conversely, if the bit is set, it means that the "
+"block has been modified and needs to be re-synchronized whenever the "
+"connection becomes available again."
 msgstr ""
-"クイック同期ビットマップでは、1ビットが4KiBチャンクのオンディスクデータを表し"
-"ます。ビットがクリアされていれば、対応するブロックが対向ノードと同期していま"
-"す。つまり、切断以降、ブロックに書き込まれていないということです。逆に、ビッ"
-"トがセットされていればブロックが変更されているため、接続が再確立したらすぐに"
-"再同期を行う必要があります。"
+"クイック同期ビットマップでは、1 ビットがディスク上のデータのチャンクを表しま"
+"す。  デフォルトでは、各ビットは 4 KiB をカバーします。  DRBD 9.3 以降では、"
+"<<s-bitmap-granularity>> で説明されているように、これをビットあたり最大 1 "
+"MiB まで設定できます。  ビットがクリアされている場合は、対応するブロックがピ"
+"アノードとまだ同期していることを意味します。これは、切断時以降、ブロックに書"
+"き込まれていないことを意味します。逆に、ビットが設定されている場合は、ブロッ"
+"クが変更されており、接続が再び利用可能になるたびに再同期する必要があることを"
+"意味します。"
 
 #. type: Plain text
 msgid ""
@@ -1085,20 +1423,20 @@ msgstr "peer fencingインタフェース"
 #. type: Plain text
 msgid ""
 "DRBD has an interface defined for fencingfootnote:[For a discussion about "
-"Fencing and STONITH, please see the corresponding Pacemaker page http://"
+"Fencing and STONITH, please see the corresponding Pacemaker page https://"
 "clusterlabs.org/doc/crm_fencing.html.] the peer node in case of the "
 "replication link being interrupted. The `fence-peer` should mark the disk(s) "
 "on the peer node as _Outdated_, or shut down the peer node. It has to "
 "fulfill these tasks under the assumption that the replication network is "
 "down."
 msgstr ""
-"DRBDにはレプリケーションリンクが途切れたときに対向ノードをフェンシング "
-"footnote:[フェンシングとSTONITHについては http://clusterlabs.org/doc/"
-"crm_fencing.html の対応するPacemakerのページをご参照ください] するよう定義さ"
-"れたインタフェースがあります。 `fence-peer` は、対向ノード上のディスクを "
-"_Outdated_ としてマークするか、対向ノードをシャットダウンする必要があります。"
-"レプリケーションネットワークがダウンしていることを前提として、これらのタスク"
-"を実行する必要があります。"
+"DRBD には、フェンシング脚注: [フェンシングと STONITH に関する説明については、"
+"対応する Pacemaker ページ https://clusterlabs.org/doc/crm_fencing.html を参照"
+"してください。] レプリケーション リンクが中断された場合のピア ノード用に定義"
+"されたインターフェイスがあります。 「フェンスピア」はピアノード上のディスク"
+"を _Outdated_ としてマークするか、ピアノードをシャットダウンする必要がありま"
+"す。レプリケーション ネットワークがダウンしているという前提の下で、これらのタ"
+"スクを実行する必要があります。"
 
 #. type: Plain text
 msgid "The fencing helper is invoked only in case"

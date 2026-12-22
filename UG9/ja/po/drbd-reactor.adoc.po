@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: documentation@linbit.com\n"
-"POT-Creation-Date: 2026-03-06 10:19+0900\n"
-"PO-Revision-Date: 2026-02-19 15:03+0900\n"
+"POT-Creation-Date: 2026-12-21 16:27+0900\n"
+"PO-Revision-Date: 2026-12-17 15:59+0900\n"
 "Last-Translator: 黒木　博 <h-kuroki@sios.com>\n"
 "Language-Team: \n"
 "Language: ja_JP\n"
@@ -305,6 +305,62 @@ msgstr ""
 "`drbd-reactor.promoter`のマニュアルページでは、プロモータープラグインがノード"
 "上でのサービスの実行を開始またはブロックするために背後で使用しているメカニズ"
 "ムとロジックについて、詳細に説明しています。"
+
+#. type: Plain text
+msgid "====== Avoiding split-brain scenarios with the promoter plugin"
+msgstr "====== プロモーター プラグインによるスプリット ブレイン シナリオの回避"
+
+#. type: Plain text
+msgid ""
+"To promote a resource safely, the promoter plugin needs a way to avoid split-"
+"brain scenarios.  Avoiding split brains prevents the same services from "
+"running on two nodes at the same time with diverging data.  DRBD Reactor "
+"supports two preventive methods, and the promoter plugin selects between "
+"them automatically, based on your DRBD configuration."
+msgstr ""
+"リソースを安全にプロモートするには、プロモーター プラグインにはスプリット ブ"
+"レイン シナリオを回避する方法が必要です。  スプリット ブレインを回避すると、"
+"同じサービスが 2 つのノードで同時に実行され、データが分岐することがなくなりま"
+"す。  DRBD Reactor は 2 つの予防方法をサポートしており、プロモーター プラグイ"
+"ンは DRBD 設定に基づいてそれらを自動的に選択します。"
+
+#. type: Plain text
+msgid ""
+"DRBD quorum requires a cluster of at least three nodes (a diskless node can "
+"serve as a quorum tiebreaker).  Use quorum in every cluster that has at "
+"least three nodes.  Set `quorum majority` in the DRBD resource `options` "
+"section.  Set `on-no-quorum` and `on-no-data-accessible` to values that "
+"match the `on-quorum-loss` setting of the promoter plugin.  The default `on-"
+"quorum-loss` setting, `shutdown`, requires `io-error`, and the `freeze` "
+"setting requires `suspend-io`.  See <<s-drbd-reactor-promoter-plugin-freeze-"
+"configure>> for the DRBD options that the `freeze` setting requires.  The "
+"promoter plugin then promotes a resource only on a node that has quorum."
+msgstr ""
+"DRBD クォーラムには、少なくとも 3 つのノードからなるクラスターが必要です "
+"(ディスクレス ノードはクォーラム タイブレーカーとして機能します)。  少なくと"
+"も 3 つのノードがあるすべてのクラスターでクォーラムを使用します。  DRBD リ"
+"ソースの「オプション」セクションで「クォーラム過半数」を設定します。  「on-"
+"no-quorum」と「on-no-data-accessible」を、プロモーター プラグインの「on-"
+"quorum-loss」設定と一致する値に設定します。  デフォルトの「on-quorum-loss」設"
+"定である「shutdown」には「io-error」が必要で、「freeze」設定には「suspend-"
+"io」が必要です。  「freeze」設定に必要な DRBD オプションについては、<<s-drbd-"
+"reactor-promoter-plugin-freeze-configure>> を参照してください。  その後、プロ"
+"モーター プラグインは、クォーラムがあるノード上でのみリソースをプロモートしま"
+"す。"
+
+#. type: Plain text
+msgid ""
+"Fencing is the method for 2-node clusters, where a majority quorum cannot "
+"form after a node is lost.  The surviving node powers off or reboots its "
+"peer, an action known as STONITH, before promoting the resource.  See <<s-"
+"drbd-reactor-promoter-fencing-2-node>> for the procedure to configure a 2-"
+"node cluster with fencing."
+msgstr ""
+"フェンシングは 2 ノード クラスター用の方法であり、ノードが失われると過半数の"
+"クォーラムを形成できなくなります。  生き残ったノードは、リソースを昇格する前"
+"に、そのピアの電源をオフにするか再起動します。これは STONITH として知られるア"
+"クションです。  フェンシングを使用して 2 ノードのクラスターを構成する手順につ"
+"いては、<<<s-drbd-reactor-promoter-fencing-2-node>> を参照してください。"
 
 #. type: Title ====
 #, no-wrap
@@ -1752,6 +1808,19 @@ msgid ""
 "|`crm resource unmigrate`\n"
 "|Unnecessary\n"
 msgstr ""
+"|CRM task|Pacemaker CRM shell command|DRBD Reactor client command\n"
+"\n"
+"|Get status\n"
+"|`crm_mon`\n"
+"|`drbd-reactorctl status`\n"
+"\n"
+"|Migrate away\n"
+"|`crm resource migrate`\n"
+"|`drbd-reactorctl evict`\n"
+"\n"
+"|Unmigrate\n"
+"|`crm resource unmigrate`\n"
+"|Unnecessary\n"
 
 #. type: Plain text
 msgid ""
@@ -1792,6 +1861,433 @@ msgstr ""
 "バックが防止されます。再起動を待たずにフラグを削除したい場合は、`drbd-"
 "reactorctl evict --unmask` コマンドを使用します。このコマンドは、CRM シェル"
 "の `unmigrate` コマンドと同じです。"
+
+#. type: Title ===
+#, no-wrap
+msgid "Configuring the promoter plugin with fencing for a 2-node cluster"
+msgstr "2 ノード クラスターのフェンシングを使用したプロモーター プラグインの構成"
+
+#. type: Plain text
+msgid ""
+"A 2-node cluster cannot use DRBD quorum to avoid split-brain scenarios, "
+"because a majority quorum cannot form after one of the two nodes is lost.  "
+"For a 2-node highly available cluster, configure DRBD-level fencing "
+"instead.  With fencing, a node that loses contact with its peer powers off "
+"or reboots the peer before promoting the DRBD resource and starting the "
+"services.  This sequence prevents both nodes from running the services at "
+"the same time and writing conflicting changes to their own copies of the "
+"data."
+msgstr ""
+"2 ノードのクラスタでは、2 つのノードのいずれかが失われると過半数のクォーラム"
+"を形成できないため、DRBD クォーラムを使用してスプリット ブレイン シナリオを回"
+"避することはできません。  2 ノードの高可用性クラスターの場合は、代わりに "
+"DRBD レベルのフェンシングを構成します。  フェンシングを使用すると、ピアとの接"
+"続が失われたノードは、DRBD リソースをプロモートしてサービスを開始する前に、ピ"
+"アの電源をオフにするか再起動します。  このシーケンスにより、両方のノードが同"
+"時にサービスを実行し、競合する変更を自身のデータのコピーに書き込むことが防止"
+"されます。"
+
+#. type: Plain text
+msgid ""
+"To fence the peer, DRBD calls a `fence-peer` handler.  The `drbd-utils` "
+"package ships a handler, `/usr/lib/drbd/drbd-fence-peer.sh`, that connects "
+"the fence-peer interface of DRBD to the standard cluster fence agents, such "
+"as `fence_ipmilan` and `fence_redfish`.  This handler does not require "
+"Pacemaker.  Install the fence agents that you intend to use from the `fence-"
+"agents` packages of your distribution."
+msgstr ""
+"ピアをフェンスするために、DRBD は「フェンスピア」ハンドラーを呼び出します。  "
+"「drbd-utils」パッケージには、DRBD のフェンスピア・インターフェースを"
+"「fence_ipmilan」や「fence_redfish」などの標準クラスター・フェンス・エージェ"
+"ントに接続するハンドラー「/usr/lib/drbd/drbd-fence-peer.sh」が同梱されていま"
+"す。  このハンドラーには Pacemaker は必要ありません。  使用するフェンス エー"
+"ジェントをディストリビューションの `fence-agents` パッケージからインストール"
+"します。"
+
+#. type: Plain text
+msgid ""
+"This configuration requires drbd-utils version 9.35.0 or later, and DRBD "
+"Reactor version 1.10.0 or later."
+msgstr ""
+"この構成には、drbd-utils バージョン 9.35.0 以降、および DRBD Reactor バージョ"
+"ン 1.10.0 以降が必要です。"
+
+#. type: Title ====
+#, no-wrap
+msgid "Configuring the DRBD resource for fencing"
+msgstr "フェンシング用の DRBD リソースの構成"
+
+#. type: Plain text
+msgid ""
+"Configure the DRBD resource with a fencing policy and the fence-peer "
+"handler, and turn quorum off so that the promoter plugin uses fencing as its "
+"split-brain avoidance method:"
+msgstr ""
+"フェンシング ポリシーとフェンスピア ハンドラーを使用して DRBD リソースを構成"
+"し、プロモーター プラグインがスプリット ブレイン回避方法としてフェンシングを"
+"使用するようにクォーラムをオフにします。"
+
+#. type: delimited block -
+#, no-wrap
+msgid ""
+"resource ha-mount {\n"
+"  options {\n"
+"    auto-promote no;\n"
+"    quorum off;                                        <1>\n"
+"    on-suspended-primary-outdated force-secondary;     <2>\n"
+"  }\n"
+"  net {\n"
+"    fencing resource-and-stonith;                      <3>\n"
+"  }\n"
+"  handlers {\n"
+"    fence-peer \"/usr/lib/drbd/drbd-fence-peer.sh\"; <4>\n"
+"  }\n"
+"  [...]\n"
+"}\n"
+msgstr ""
+"resource ha-mount {\n"
+"  options {\n"
+"    auto-promote no;\n"
+"    quorum off;                                        <1>\n"
+"    on-suspended-primary-outdated force-secondary;     <2>\n"
+"  }\n"
+"  net {\n"
+"    fencing resource-and-stonith;                      <3>\n"
+"  }\n"
+"  handlers {\n"
+"    fence-peer \"/usr/lib/drbd/drbd-fence-peer.sh\"; <4>\n"
+"  }\n"
+"  [...]\n"
+"}\n"
+
+#. type: Plain text
+msgid ""
+"Turns quorum off.  The promoter plugin selects fencing as its split-brain "
+"avoidance method when `quorum` is `off` and the `fencing` option is not "
+"`dont-care`."
+msgstr ""
+"クォーラムをオフにします。  プロモーター プラグインは、「クォーラム」が「オ"
+"フ」で、「フェンシング」オプションが「ドントケア」ではない場合、スプリット ブ"
+"レイン回避方法としてフェンシングを選択します。"
+
+#. type: Plain text
+msgid ""
+"Demotes a _Primary_ node that has suspended I/O and then reconnects to a "
+"peer that has newer data.  The node then rejoins the cluster as a "
+"_Secondary_ node.  With the default value, `disconnect`, the node rejects "
+"connection attempts and stays isolated."
+msgstr ""
+"I/O を一時停止した _Primary_ ノードを降格し、より新しいデータを持つピアに再接"
+"続します。  その後、ノードは _Secondary_ ノードとしてクラスターに再参加しま"
+"す。  デフォルト値「disconnect」では、ノードは接続試行を拒否し、孤立したまま"
+"になります。"
+
+#. type: Plain text
+msgid ""
+"Suspends I/O and runs the `fence-peer` handler when a _Primary_ node loses "
+"the connection to its peer.  DRBD also runs the handler when a _Secondary_ "
+"node attempts to promote the resource while the peer is disconnected."
+msgstr ""
+"_Primary_ ノードがピアへの接続を失った場合、I/O を一時停止し、「fence-peer」"
+"ハンドラーを実行します。  DRBD は、ピアが切断されている間に _Secondary_ ノー"
+"ドがリソースをプロモートしようとしたときにもハンドラーを実行します。"
+
+#. type: Plain text
+msgid "The handler that fences the peer by calling a fence agent."
+msgstr "フェンス エージェントを呼び出してピアをフェンスするハンドラー。"
+
+#. type: Plain text
+msgid ""
+"After the handler confirms that it fenced the peer, DRBD resumes I/O.  If "
+"the handler cannot confirm that it fenced the peer, I/O stays suspended "
+"until the nodes reconnect or until you enter the `drbdadm resume-io` command."
+msgstr ""
+"ハンドラーがピアをフェンスしたことを確認した後、DRBD は I/O を再開します。  "
+"ハンドラーがピアをフェンスしたことを確認できない場合、ノードが再接続するか、"
+"「drbdadm continue-io」コマンドを入力するまで、I/O は一時停止されたままになり"
+"ます。"
+
+#. type: Plain text
+msgid "Apply the updated configuration on both nodes:"
+msgstr "更新された構成を両方のノードに適用します。"
+
+#. type: delimited block -
+#, no-wrap
+msgid "drbdadm adjust ha-mount\n"
+msgstr "drbdadm adjust ha-mount\n"
+
+#. type: Title ====
+#, no-wrap
+msgid "Configuring the fence-peer handler"
+msgstr "フェンスピアハンドラーの構成"
+
+#. type: Plain text
+msgid ""
+"The handler reads its configuration from the `/etc/drbd.d/fence-peer/` "
+"directory.  Put global settings in `fence.conf`:"
+msgstr ""
+"ハンドラーは、`/etc/drbd.d/fence-peer/` ディレクトリから設定を読み取りま"
+"す。  グローバル設定を `fence.conf` に入れます:"
+
+#. type: delimited block -
+#, no-wrap
+msgid ""
+"# Use \"reboot\" to power-cycle the peer, or \"off\" to leave the peer off.\n"
+"FENCE_ACTION=\"reboot\"\n"
+"# Priority fencing delay in seconds. A value of 0 disables the delay.\n"
+"FENCE_DELAY=\"5\"\n"
+msgstr ""
+"# Use \"reboot\" to power-cycle the peer, or \"off\" to leave the peer off.\n"
+"FENCE_ACTION=\"reboot\"\n"
+"# Priority fencing delay in seconds. A value of 0 disables the delay.\n"
+"FENCE_DELAY=\"5\"\n"
+
+#. type: Plain text
+msgid ""
+"For each node, create a file named after the DRBD node name at `/etc/drbd.d/"
+"fence-peer/peers/<nodename>.fence` that describes how to fence that node.  "
+"The `AGENT=` line selects the fence agent.  The handler passes the remaining "
+"`key=value` lines to the agent on standard input, so that credentials do not "
+"appear in the process list.  Because these files contain credentials, "
+"restrict their permissions:"
+msgstr ""
+"ノードごとに、そのノードをフェンスする方法を説明する、DRBD ノード名にちなんだ"
+"名前のファイルを「/etc/drbd.d/fence-peer/peers/<nodename>.fence」に作成しま"
+"す。  `AGENT=` 行はフェンス エージェントを選択します。  ハンドラーは、残りの"
+"「key=value」行を標準入力でエージェントに渡し、資格情報がプロセス リストに表"
+"示されないようにします。  これらのファイルには認証情報が含まれているため、ア"
+"クセス許可を制限してください:"
+
+#. type: delimited block -
+#, no-wrap
+msgid "chmod 0600 /etc/drbd.d/fence-peer/peers/*.fence\n"
+msgstr "chmod 0600 /etc/drbd.d/fence-peer/peers/*.fence\n"
+
+#. type: Plain text
+msgid ""
+"Two common interfaces for fencing the hardware of a node are the Intelligent "
+"Platform Management Interface (IPMI) and Redfish.  Both interfaces access "
+"the baseboard management controller (BMC) of a node."
+msgstr ""
+"ノードのハードウェアをフェンシングするための 2 つの一般的なインターフェイス"
+"は、Intelligent Platform Management Interface (IPMI) と Redfish です。  どち"
+"らのインターフェースもノードのベースボード管理コントローラー (BMC) にアクセス"
+"します。"
+
+#. type: Block title
+#, no-wrap
+msgid "Fencing through IPMI, by using the `fence_ipmilan` agent"
+msgstr "`fence_ipmilan` エージェントを使用した IPMI によるフェンシング"
+
+#. type: delimited block -
+#, no-wrap
+msgid ""
+"AGENT=/usr/sbin/fence_ipmilan\n"
+"# \"ip\" is the BMC address of the node, not its operating system address.\n"
+"ip=10.0.0.2\n"
+"lanplus=1\n"
+"login=admin\n"
+"password=secret\n"
+"method=onoff\n"
+msgstr ""
+"AGENT=/usr/sbin/fence_ipmilan\n"
+"# \"ip\" is the BMC address of the node, not its operating system address.\n"
+"ip=10.0.0.2\n"
+"lanplus=1\n"
+"login=admin\n"
+"password=secret\n"
+"method=onoff\n"
+
+#. type: Block title
+#, no-wrap
+msgid "Fencing through Redfish, by using the `fence_redfish` agent"
+msgstr "`fence_redfish` エージェントを使用して Redfish をフェンシングします"
+
+#. type: delimited block -
+#, no-wrap
+msgid ""
+"AGENT=/usr/sbin/fence_redfish\n"
+"# \"ip\" is the Redfish BMC address of the node.\n"
+"ip=10.0.0.2\n"
+"ipport=443\n"
+"username=admin\n"
+"password=secret\n"
+"systems_uri=/redfish/v1/Systems/1\n"
+msgstr ""
+"AGENT=/usr/sbin/fence_redfish\n"
+"# \"ip\" is the Redfish BMC address of the node.\n"
+"ip=10.0.0.2\n"
+"ipport=443\n"
+"username=admin\n"
+"password=secret\n"
+"systems_uri=/redfish/v1/Systems/1\n"
+
+#. type: Plain text
+msgid ""
+"The handler runs whichever agent you name on the `AGENT` line.  You can "
+"therefore use any cluster `fence_*` agent, for example `fence_apc` for a "
+"managed power distribution unit, or a fence agent from a cloud provider.  "
+"Set `AGENT` to the path of the agent and list the parameters of that agent "
+"on the lines that follow."
+msgstr ""
+"ハンドラーは、「AGENT」行で指定したエージェントを実行します。  したがって、任"
+"意のクラスターの「fence_*」エージェント (管理対象配電ユニットの「fence_apc」"
+"など)、またはクラウドプロバイダーのフェンスエージェントを使用できます。  "
+"`AGENT` をエージェントのパスに設定し、その後の行にそのエージェントのパラメー"
+"タをリストします。"
+
+#. type: Plain text
+msgid ""
+"Run the handler in test mode to verify that a node can fence its peer "
+"without rebooting the peer.  Test mode queries the power status of the fence "
+"device:"
+msgstr ""
+"テスト モードでハンドラーを実行し、ピアを再起動せずにノードがピアをフェンスで"
+"きることを確認します。  テスト モードは、フェンス デバイスの電源ステータスを"
+"クエリします。"
+
+#. type: delimited block -
+#, no-wrap
+msgid "/usr/lib/drbd/drbd-fence-peer.sh --test <peer-nodename>\n"
+msgstr "/usr/lib/drbd/drbd-fence-peer.sh --test <ピアノード名> \n"
+
+#. type: Plain text
+msgid ""
+"A successful `--test` run does not prove that the `.fence` file for a node "
+"describes the BMC of that node.  A status query against the wrong BMC also "
+"succeeds.  To verify the mapping, trigger a real fence action by entering "
+"the command `DRBD_PEERS=<peer-nodename> /usr/lib/drbd/drbd-fence-peer.sh`, "
+"and then confirm that the expected node reboots."
+msgstr ""
+"「--test」の実行が成功しても、ノードの「.fence」ファイルがそのノードの BMC を"
+"記述していることは証明されません。  間違った BMC に対するステータス クエリも"
+"成功します。  マッピングを確認するには、コマンド `DRBD_PEERS=<peer-"
+"nodename> /usr/lib/drbd/drbd-fence-peer.sh` を入力して実際のフェンス アクショ"
+"ンをトリガーし、予期したノードが再起動することを確認します。"
+
+#. type: Plain text
+msgid ""
+"The handler also determines which node survives a symmetric network "
+"partition, so that the two nodes do not power off each other at the same "
+"time.  The handler applies a _priority fencing delay_ of its own, which "
+"mirrors the `priority-fencing-delay` feature in Pacemaker.  The "
+"`FENCE_DELAY` setting in `fence.conf` controls this delay.  Do not add a "
+"`delay=` parameter to the `.fence` files, because the handler ignores a "
+"manual `delay=` parameter.  After the connection drops, the role of the peer "
+"reads as _Unknown_.  The local role of a node is therefore the only reliable "
+"signal.  The handler uses this signal as follows:"
+msgstr ""
+"また、ハンドラーは、2 つのノードが同時に互いの電源をオフにしないように、対称"
+"ネットワーク分割後にどのノードが生き残るかを決定します。  ハンドラーは、"
+"Pacemaker の「優先フェンシング遅延」機能を反映した独自の「優先フェンシング遅"
+"延」を適用します。  「fence.conf」の「FENCE_DELAY」設定は、この遅延を制御しま"
+"す。  ハンドラは手動の `delay=` パラメータを無視するため、`.fence` ファイル"
+"に `delay=` パラメータを追加しないでください。  接続が切断されると、ピアの役"
+"割は _Unknown_ になります。  したがって、ノードのローカルな役割が唯一の信頼で"
+"きる信号になります。  ハンドラーはこの信号を次のように使用します。"
+
+#. type: Plain text
+msgid ""
+"The handler fences the peer immediately if the local node is _Primary_ on "
+"the majority of the resources that it shares with the peer, because that "
+"node is serving data."
+msgstr ""
+"ローカル ノードがピアと共有するリソースの大部分で _Primary_ である場合、その"
+"ノードがデータを提供しているため、ハンドラーは直ちにピアをフェンスします。"
+
+#. type: Plain text
+msgid ""
+"The handler waits `FENCE_DELAY` seconds if the local node is _Secondary_ on "
+"the majority of the shared resources, so that a peer _Primary_ that is still "
+"running can fence it first."
+msgstr ""
+"ローカル ノードが大部分の共有リソース上で _Secondary_ である場合、ハンドラー"
+"は `FENCE_DELAY` 秒待機します。そのため、まだ実行中のピア _Primary_ が最初に"
+"それをフェンスできるようになります。"
+
+#. type: Plain text
+msgid ""
+"On an exact tie, the handler breaks the race by node ID, so that the node "
+"with the lower node ID fences immediately and the node with the higher node "
+"ID waits."
+msgstr ""
+"完全に同点の場合、ハンドラーはノード ID によってレースを中断します。そのた"
+"め、ノード ID が小さいノードはすぐにフェンスを切り、ノード ID が大きいノード"
+"は待機します。"
+
+#. type: Plain text
+msgid ""
+"Set `FENCE_DELAY=0` to disable the priority fencing delay and have both "
+"nodes fence immediately.  Otherwise, choose a value larger than the time "
+"that one fence action takes to confirm the power state, so that the favored "
+"node finishes first."
+msgstr ""
+"`FENCE_DELAY=0` を設定すると、優先フェンシングの遅延が無効になり、両方のノー"
+"ドがすぐにフェンシングされます。  それ以外の場合は、優先ノードが最初に終了す"
+"るように、電源状態を確認するために 1 つのフェンス アクションにかかる時間より"
+"も大きい値を選択します。"
+
+#. type: Title ====
+#, no-wrap
+msgid "Configuring the promoter plugin for fencing"
+msgstr "フェンシング用のプロモーター プラグインの構成"
+
+#. type: Plain text
+msgid ""
+"The promoter plugin detects the split-brain avoidance method from the DRBD "
+"configuration of the resource.  When `quorum` is `off` and the `fencing` "
+"option is not `dont-care`, the plugin uses fencing.  A minimal promoter "
+"snippet for the fenced 2-node resource is:"
+msgstr ""
+"プロモーター プラグインは、リソースの DRBD 構成からスプリット ブレイン回避方"
+"法を検出します。  「クォーラム」が「オフ」で、「フェンシング」オプションが"
+"「ドントケア」ではない場合、プラグインはフェンシングを使用します。  フェンス"
+"された 2 ノード リソースの最小限のプロモーター スニペットは次のとおりです。"
+
+#. type: delimited block -
+#, no-wrap
+msgid ""
+"[[promoter]]\n"
+"[promoter.resources.ha-mount]\n"
+"start = [\"ocf:heartbeat:Filesystem fs_test device=/dev/drbd1000 directory=/mnt/test fstype=ext4 run_fsck=no\"]\n"
+"on-drbd-demote-failure = \"reboot\"\n"
+msgstr ""
+"[[promoter]]\n"
+"[promoter.resources.ha-mount]\n"
+"start = [\"ocf:heartbeat:Filesystem fs_test device=/dev/drbd1000 directory=/mnt/test fstype=ext4 run_fsck=no\"]\n"
+"on-drbd-demote-failure = \"reboot\"\n"
+
+#. type: Plain text
+msgid ""
+"In fencing mode, a _Secondary_ node waits `fencing-promote-delay` seconds "
+"before it attempts to promote the resource, so that a _Primary_ peer can "
+"fence the _Secondary_ node first.  The default value is 5 seconds.  Increase "
+"the value if a fence action in your cluster takes longer than 5 seconds to "
+"confirm the power state."
+msgstr ""
+"フェンシング モードでは、_Secondary_ ノードはリソースのプロモートを試行する前"
+"に `fencing-promote-lay` 秒待機します。これにより、_Primary_ ピアが最初に "
+"_Secondary_ ノードをフェンスできるようになります。  デフォルト値は 5 秒で"
+"す。  クラスター内のフェンスアクションが電源状態を確認するのに 5 秒以上かかる"
+"場合は、値を増やします。"
+
+#. type: Plain text
+msgid ""
+"Enable and start the DRBD Reactor service on both nodes to apply the "
+"configuration:"
+msgstr ""
+"両方のノードで DRBD Reactor サービスを有効にして開始し、構成を適用します。"
+
+#. type: delimited block -
+#, no-wrap
+msgid "systemctl enable drbd-reactor.service --now\n"
+msgstr "systemctl enable drbd-reactor.service --now\n"
+
+#. type: Plain text
+msgid "If the DRBD Reactor service already runs on a node, reload it instead:"
+msgstr ""
+"DRBD Reactor サービスがすでにノード上で実行されている場合は、代わりにそれをリ"
+"ロードします。"
 
 #. type: Title ===
 #, no-wrap
@@ -2011,11 +2507,6 @@ msgstr ""
 "ます。DRBD Reactor サービスがすでに実行されている場合は、代わりにリロードして"
 "ください。"
 
-#. type: delimited block -
-#, no-wrap
-msgid "systemctl enable drbd-reactor.service --now\n"
-msgstr "systemctl enable drbd-reactor.service --now\n"
-
 #. type: Plain text
 msgid ""
 "Next, verify which cluster node is in the _Primary_ role for the _ha-mount_ "
@@ -2210,18 +2701,3 @@ msgstr ""
 "た、ダッシュボードの例は、ダウンロード可能な JSON ファイルとして https://raw."
 "githubusercontent.com/LINBIT/drbd-reactor/master/example/grafana-dashboard."
 "json[こちら], DRBD Reactor GitHub プロジェクトサイトで入手可能です。"
-
-#~ msgid ""
-#~ "|-== |CRM task|Pacemaker CRM shell command|DRBD Reactor client command"
-#~ msgstr ""
-#~ "|-== |CRM タスク|Pacemaker CRM シェルコマンド|DRBD Reactor クライアントコ"
-#~ "マンド"
-
-#~ msgid "|Get status |`crm_mon` |`drbd-reactorctl status`"
-#~ msgstr "|状態表示 |`crm_mon` |`drbd-reactorctl status`"
-
-#~ msgid "|Migrate away |`crm resource migrate` |`drbd-reactorctl evict`"
-#~ msgstr "|マイグレート |`crm resource migrate` |`drbd-reactorctl evict`"
-
-#~ msgid "|Unmigrate |`crm resource unmigrate` |Unnecessary |-=="
-#~ msgstr "|マイグレート解除 |`crm resource unmigrate` |Unnecessary |-=="
