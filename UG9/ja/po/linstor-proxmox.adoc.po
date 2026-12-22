@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: documentation@linbit.com\n"
-"POT-Creation-Date: 2026-03-06 10:19+0900\n"
-"PO-Revision-Date: 2026-03-06 09:33+0900\n"
+"POT-Creation-Date: 2026-12-21 16:27+0900\n"
+"PO-Revision-Date: 2026-12-11 14:56+0900\n"
 "Last-Translator: 黒木　博 <h-kuroki@sios.com>\n"
 "Language-Team: \n"
 "Language: ja\n"
@@ -49,12 +49,12 @@ msgstr "Proxmox VE の紹介"
 
 #. type: Plain text
 msgid ""
-"http://www.proxmox.com/en/[Proxmox VE] is an easy to use, complete server "
+"https://www.proxmox.com/en/[Proxmox VE] is an easy to use, complete server "
 "virtualization environment with KVM, Linux Containers, and high availability "
 "(HA)."
 msgstr ""
-"http://www.proxmox.com/en/[Proxmox VE] は、KVM、Linuxコンテナ、および高可用性"
-"（HA）を備えた、使いやすい、完全なサーバー仮想化環境です。"
+"https://www.proxmox.com/en/[Proxmox VE] は、KVM、Linuxコンテナ、および高可用"
+"性（HA）を備えた、使いやすい、完全なサーバー仮想化環境です。"
 
 #. type: Plain text
 msgid ""
@@ -216,7 +216,7 @@ msgid ""
 "# dpkg -i /tmp/linbit-keyring.deb\n"
 "# source /etc/os-release && PVERS=$(( VERSION_ID - 4 ))\n"
 "# echo \"deb [signed-by=/etc/apt/trusted.gpg.d/linbit-keyring.gpg] \\\n"
-"http://packages.linbit.com/public/ proxmox-$PVERS drbd-9\" > /etc/apt/sources.list.d/linbit.list\n"
+"https://packages.linbit.com/public/ proxmox-$PVERS drbd-9\" > /etc/apt/sources.list.d/linbit.list\n"
 "# apt update\n"
 msgstr ""
 "# wget -O /tmp/linbit-keyring.deb \\\n"
@@ -224,7 +224,7 @@ msgstr ""
 "# dpkg -i /tmp/linbit-keyring.deb\n"
 "# source /etc/os-release && PVERS=$(( VERSION_ID - 4 ))\n"
 "# echo \"deb [signed-by=/etc/apt/trusted.gpg.d/linbit-keyring.gpg] \\\n"
-"http://packages.linbit.com/public/ proxmox-$PVERS drbd-9\" > /etc/apt/sources.list.d/linbit.list\n"
+"https://packages.linbit.com/public/ proxmox-$PVERS drbd-9\" > /etc/apt/sources.list.d/linbit.list\n"
 "# apt update\n"
 
 #. type: Plain text
@@ -262,27 +262,12 @@ msgstr "LINSTOR の構成"
 msgid ""
 "The rest of this guide assumes that you have a LINSTOR cluster configured as "
 "described in <<s-linstor-init-cluster>>. Start the `linstor-controller` "
-"service on one node, and the `linstor-satellite` service on all nodes. The "
-"`linstor-satellite` service needs some extra configuration which you can do "
-"by entering `systemctl edit linstor-satellite.service`:"
+"service on one node, and the `linstor-satellite` service on all nodes."
 msgstr ""
-"このガイドの残りの部分は、 <<s-linstor-init-cluster>> で説明されているように"
-"構成されたLINSTORクラスターがあることを前提としています。1つのノードで "
+"このガイドの残りの部分では、<<s-linstor-init-cluster>> で説明されているよう"
+"に LINSTOR クラスターが構成されていることを前提としています。 1 つのノードで "
 "`linstor-controller` サービスを開始し、すべてのノードで `linstor-satellite` "
-"サービスを開始してください。`linstor-satellite` サービスには追加の設定が必要"
-"です。これは、 `systemctl edit linstor-satellite.service` を入力して行うこと"
-"ができます。"
-
-#. type: delimited block -
-#, no-wrap
-msgid ""
-"[Service]\n"
-"Type=notify\n"
-"TimeoutStartSec=infinity\n"
-msgstr ""
-"[Service]\n"
-"Type=notify\n"
-"TimeoutStartSec=infinity\n"
+"サービスを開始します。"
 
 #. type: Plain text
 msgid ""
@@ -426,6 +411,112 @@ msgstr ""
 
 #. type: Title ====
 #, no-wrap
+msgid "Using fully qualified domain names as LINSTOR node names"
+msgstr "LINSTOR ノード名として完全修飾ドメイン名を使用する"
+
+#. type: Plain text
+msgid ""
+"Proxmox VE refers to a node by its short hostname, such as `pve1`, even when "
+"the fully qualified domain name (FQDN) of the node is `pve1.dc1.example."
+"com`.  The plugin passes that short name to LINSTOR.  If you registered the "
+"LINSTOR nodes under their FQDNs, no LINSTOR node named `pve1` exists.  "
+"Creating, activating, or deactivating a VM disk then fails."
+msgstr ""
+"Proxmox VE は、ノードの完全修飾ドメイン名 (FQDN) が「pve1.dc1.example.com」で"
+"あっても、「pve1」などの短いホスト名でノードを参照します。  プラグインはその"
+"短縮名を LINSTOR に渡します。  FQDN で LINSTOR ノードを登録した場合、「pve1」"
+"という名前の LINSTOR ノードは存在しません。  VM ディスクの作成、アクティブ"
+"化、または非アクティブ化は失敗します。"
+
+#. type: Plain text
+msgid ""
+"To work around this, either append the domain suffix to the name that the "
+"plugin sends, or register the LINSTOR nodes under their short hostnames."
+msgstr ""
+"これを回避するには、プラグインが送信する名前にドメイン サフィックスを追加する"
+"か、LINSTOR ノードを短いホスト名で登録します。"
+
+#. type: Title =====
+#, no-wrap
+msgid "Appending a domain suffix to the Proxmox VE node name"
+msgstr "Proxmox VE ノード名にドメイン サフィックスを追加"
+
+#. type: Plain text
+msgid ""
+"Set the `searchdomain` option in the `drbd` storage entry of the `/etc/pve/"
+"storage.cfg` file.  When you set `searchdomain`, the plugin appends that "
+"domain suffix to the node name before it sends the name to LINSTOR.  The "
+"resulting name then matches the LINSTOR-registered FQDN node name, such as "
+"`pve1.dc1.example.com`.  This option is available in plugin version 8.3.0 "
+"and later."
+msgstr ""
+"`/etc/pve/storage.cfg` ファイルの `drbd` ストレージ エントリに "
+"`searchdomain` オプションを設定します。  「searchdomain」を設定すると、プラグ"
+"インはノード名を LINSTOR に送信する前に、そのドメイン サフィックスをノード名"
+"に追加します。  結果の名前は、LINSTOR に登録された FQDN ノード名 (「pve1.dc1."
+"example.com」 など) と一致します。  このオプションは、プラグイン バージョン "
+"8.3.0 以降で使用できます。"
+
+#. type: delimited block -
+#, no-wrap
+msgid ""
+"drbd: drbdstorage\n"
+"   resourcegroup defaultpool\n"
+"   content images,rootdir\n"
+"   controller 10.11.12.13\n"
+"   searchdomain dc1.example.com\n"
+msgstr ""
+"drbd: drbdstorage\n"
+"   resourcegroup defaultpool\n"
+"   content images,rootdir\n"
+"   controller 10.11.12.13\n"
+"   searchdomain dc1.example.com\n"
+
+#. type: Plain text
+msgid ""
+"You can set only one domain in the `searchdomain` option.  A single storage "
+"entry therefore cannot serve both `pve1.dc1.example.com` and `pve2.dc2."
+"example.com`."
+msgstr ""
+"`searchdomain` オプションで設定できるドメインは 1 つだけです。  したがって、"
+"単一のストレージ エントリで「pve1.dc1.example.com」と「pve2.dc2.example.com」"
+"の両方にサービスを提供することはできません。"
+
+#. type: Title =====
+#, no-wrap
+msgid "Registering LINSTOR nodes under their short hostnames"
+msgstr "LINSTOR ノードを短いホスト名で登録する"
+
+#. type: Plain text
+msgid ""
+"In a new LINSTOR cluster, create each node under its short hostname, such as "
+"`pve1`."
+msgstr ""
+"新しい LINSTOR クラスターで、「pve1」などの短いホスト名で各ノードを作成しま"
+"す。"
+
+#. type: Plain text
+msgid ""
+"LINSTOR has no node rename command.  In an existing cluster, delete each "
+"node and then create it again under its short hostname."
+msgstr ""
+"LINSTOR にはノード名変更コマンドがありません。  既存のクラスターで各ノードを"
+"削除し、短いホスト名でノードを再作成します。"
+
+#. type: Plain text
+msgid ""
+"Deleting a LINSTOR node also deletes the resources that are still deployed "
+"on it.  Before you delete a node, <<linstor-administration.adoc#s-linstor-"
+"node-evacuate,evacuate>> it so that LINSTOR moves its resources to other "
+"nodes in the cluster."
+msgstr ""
+"LINSTOR ノードを削除すると、そのノードにまだデプロイされているリソースも削除"
+"されます。  ノードを削除する前に、<<linstor-administration.adoc#s-linstor-"
+"node-evacuate,evacuate>> して、LINSTOR がリソースをクラスター内の他のノードに"
+"移動できるようにします。"
+
+#. type: Title ====
+#, no-wrap
 msgid "Configuring more than one LINSTOR resource group for use in Proxmox"
 msgstr "Proxmoxで使用する複数のLINSTORリソースグループを構成する"
 
@@ -503,10 +594,9 @@ msgstr ""
 "すが、ほとんどの場合、ローカルの高速なストレージを利用することが好まれるた"
 "め、デフォルト設定は `yes` になっています。"
 
-#. type: Block title
-#, no-wrap
-msgid "NOTE: DRBD supports only the **raw** disk format at the moment."
-msgstr "注意: DRBDは現時点で **raw** ディスクフォーマットのみをサポートします。"
+#. type: Plain text
+msgid "DRBD supports only the **raw** disk format at the moment."
+msgstr "DRBD は現時点では **raw** ディスク形式のみをサポートしています。"
 
 #. type: Plain text
 msgid ""
@@ -525,8 +615,8 @@ msgstr ""
 
 #. type: Block title
 #, no-wrap
-msgid "Table Configuration Options"
-msgstr "テーブル構成オプション"
+msgid "LINSTOR Proxmox plugin storage configuration options"
+msgstr "LINSTOR Proxmox プラグインのストレージ構成オプション"
 
 #. type: Table
 #, no-wrap
@@ -536,6 +626,7 @@ msgid ""
 "| `controller`    | The IP of the LINSTOR controller (',' separated list allowed)\n"
 "| `resourcegroup` | The name of a LINSTOR resource group which defines the deployment of new VMs. As described above\n"
 "| `preferlocal`   | Prefer to create local storage (yes/no). As described above\n"
+"| `searchdomain`  | The domain that the plugin appends to the Proxmox VE node name when LINSTOR node names are fully qualified domain names (FQDNs). Refer to <<s-linstor-proxmox-fqdn-node-names>>.\n"
 "| `statuscache`   | Time in seconds status information is cached, 0 means no extra cache. Relevant on huge clusters with hundreds of resources. This has to be set on *all* `drbd` storage entries in `/etc/pve/storage.cfg` to take effect.\n"
 "| `exactsize`     | Set this temporarily to `yes` to allow storage migration from external storage such as LVM\n"
 "to DRBD/LINSTOR.\n"
@@ -543,16 +634,18 @@ msgid ""
 "| `apikey`        | Path to the client private key\n"
 "| `apica`         | Path to the CA certificate\n"
 msgstr ""
-"| オプション | 意味\n"
+"| Option | Meaning\n"
 "\n"
-"| `controller`    | LINSTOR コントローラの IP（カンマ区切りのリストが可能）\n"
-"| `resourcegroup` | 新しい VM のデプロイを定義する LINSTOR リソースグループの名前。上記の説明通り\n"
-"| `preferlocal`   | ローカルストレージの作成を優先するかどうか（yes/no）。上記の説明通り\n"
-"| `statuscache`   | ステータス情報をキャッシュする時間（秒単位）。0 は追加のキャッシュなしを意味します。数百のリソースを持つ大規模なクラスターに関連します。有効にするには、`/etc/pve/storage.cfg` 内の *すべての* `drbd` ストレージエントリで設定する必要があります。\n"
-"| `exactsize`     | LVM などの外部ストレージから DRBD/LINSTOR へのストレージマイグレーションを許可するために、これを一時的に `yes` に設定します。\n"
-"| `apicrt`        | クライアント証明書へのパス\n"
-"| `apikey`        | クライアントの秘密鍵へのパス\n"
-"| `apica`         | CA 証明書へのパス\n"
+"| `controller`    | The IP of the LINSTOR controller (',' separated list allowed)\n"
+"| `resourcegroup` | The name of a LINSTOR resource group which defines the deployment of new VMs. As described above\n"
+"| `preferlocal`   | Prefer to create local storage (yes/no). As described above\n"
+"| `searchdomain`  | The domain that the plugin appends to the Proxmox VE node name when LINSTOR node names are fully qualified domain names (FQDNs). Refer to <<s-linstor-proxmox-fqdn-node-names>>.\n"
+"| `statuscache`   | Time in seconds status information is cached, 0 means no extra cache. Relevant on huge clusters with hundreds of resources. This has to be set on *all* `drbd` storage entries in `/etc/pve/storage.cfg` to take effect.\n"
+"| `exactsize`     | Set this temporarily to `yes` to allow storage migration from external storage such as LVM\n"
+"to DRBD/LINSTOR.\n"
+"| `apicrt`        | Path to the client certificate\n"
+"| `apikey`        | Path to the client private key\n"
+"| `apica`         | Path to the CA certificate\n"
 
 #. type: Title ===
 #, no-wrap
@@ -745,6 +838,19 @@ msgstr ""
 
 #. type: Plain text
 msgid ""
+"Before upgrading the plugin, upgrade the core LINSTOR packages on all nodes "
+"as described in <<linstor-administration.adoc#s-upgrading,Upgrading "
+"LINSTOR>>.  Proxmox VE nodes typically run both the LINSTOR controller and "
+"satellite services, so follow the combined role instructions in that section."
+msgstr ""
+"プラグインをアップグレードする前に、<<linstor-administration.adoc#s-"
+"upgrading,LINSTOR のアップグレード>> の説明に従って、すべてのノードのコア "
+"LINSTOR パッケージをアップグレードします。  Proxmox VE ノードは通常、LINSTOR "
+"コントローラーとサテライト サービスの両方を実行するため、そのセクションの役割"
+"を組み合わせた手順に従ってください。"
+
+#. type: Plain text
+msgid ""
 "If you need to do a fresh installation, skip this section and continue with "
 "<<s-proxmox-ls-install>>."
 msgstr ""
@@ -925,6 +1031,42 @@ msgstr ""
 "いかもしれないが、これらの変更された関数のいずれも使用していないために使えな"
 "くなったことを意味します。少なくともプラグインのバージョン5.2.1にアップグレー"
 "ドしてください。"
+
+#. type: Title ===
+#, no-wrap
+msgid "Upgrading DRBD on the nodes"
+msgstr "ノード上の DRBD のアップグレード"
+
+#. type: Plain text
+msgid ""
+"You can use the `drbd-rolling-upgrade` command to upgrade DRBD on the nodes "
+"of a Proxmox VE cluster, one node at a time.  For the procedure and the "
+"general requirements, see the <<linstor-drbd-rolling-upgrade.adoc#ap-drbd-"
+"rolling-upgrade,Rolling DRBD upgrades in orchestrated clusters>> appendix.  "
+"For the requirements that apply to Proxmox VE, see the <<linstor-drbd-"
+"rolling-upgrade.adoc#s-dru-proxmox,Proxmox VE>> section of the appendix."
+msgstr ""
+"「drbd-rolling-upgrade」コマンドを使用すると、Proxmox VE クラスターのノード上"
+"の DRBD を一度に 1 ノードずつアップグレードできます。  手順と一般的な要件につ"
+"いては、付録「linstor-drbd-rolling-upgrade.adoc#ap-drbd-rolling-upgrade,オー"
+"ケストレーションされたクラスターでの DRBD のローリング アップグレード」を参照"
+"してください。  Proxmox VE に適用される要件については、付録の <<linstor-drbd-"
+"rolling-upgrade.adoc#s-dru-proxmox,Proxmox VE>> セクションを参照してくださ"
+"い。"
+
+#, no-wrap
+#~ msgid ""
+#~ "[Service]\n"
+#~ "Type=notify\n"
+#~ "TimeoutStartSec=infinity\n"
+#~ msgstr ""
+#~ "[Service]\n"
+#~ "Type=notify\n"
+#~ "TimeoutStartSec=infinity\n"
+
+#, no-wrap
+#~ msgid "Table Configuration Options"
+#~ msgstr "テーブル構成オプション"
 
 #, no-wrap
 #~ msgid "Installing the Proxmox plugin"

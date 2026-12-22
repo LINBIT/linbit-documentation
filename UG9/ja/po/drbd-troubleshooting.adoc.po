@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: documentation@linbit.com\n"
-"POT-Creation-Date: 2026-03-06 10:19+0900\n"
-"PO-Revision-Date: 2026-02-03 07:05+0900\n"
+"POT-Creation-Date: 2026-12-21 16:27+0900\n"
+"PO-Revision-Date: 2026-12-17 16:45+0900\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "Language: \n"
@@ -225,9 +225,9 @@ msgid ""
 "addressed by another Linux device name than the defective disk, the DRBD "
 "configuration file has to be modified accordingly."
 msgstr ""
-" <<s-internal-meta-data,内部メタデータ>> を使用している場合、新しいハードディ"
-"スクでDRBDデバイスを再構成するだけで十分です。交換したハードディスクのデバイ"
-"ス名が交換前と異なる場合は、DRBD設定ファイルを適切に変更してください。"
+"DRBDで <<s-internal-meta-data,内部メタデータ>> を使用している場合、新しいハー"
+"ドディスクでDRBDデバイスを再構成するだけで十分です。交換したハードディスクの"
+"デバイス名が交換前と異なる場合は、DRBD設定ファイルを適切に変更してください。"
 
 #. type: Index entry
 msgid "create-md"
@@ -283,9 +283,9 @@ msgid ""
 "basically the same. However, DRBD is not able to recognize independently "
 "that the hard disk was swapped, therefore an additional step is required."
 msgstr ""
-" <<s-external-meta-data,外部メタデータ>> を使用している場合でも、手順は基本的"
-"に同じです。ただし、DRBDだけではハードドライブが交換されたことを認識できない"
-"ため、追加の手順が必要です。"
+"メタデータを <<s-external-meta-data,外部メタデータ>> で使用している場合でも、"
+"手順は基本的に同じです。ただし、DRBDだけではハードドライブが交換されたことを"
+"認識できないため、追加の手順が必要です。"
 
 #. type: delimited block -
 #, no-wrap
@@ -431,6 +431,108 @@ msgstr ""
 
 #. type: Title ====
 #, no-wrap
+msgid "Reconciliation resynchronization after a primary node is lost"
+msgstr "プライマリ ノードが失われた後のリコンシリエーションの再同期"
+
+#. type: Index entry
+msgid "reconciliation resynchronization"
+msgstr "調整再同期"
+
+#. type: Plain text
+msgid ""
+"When a resource is replicated among three or more nodes, a primary node can "
+"fail after it has sent a write to one surviving node but not to the other.  "
+"The surviving nodes settle that difference between themselves before they "
+"continue.  DRBD stamps every write with a resource-wide counter, called a "
+"data generation tag, that marks a position in the stream of writes.  After "
+"the primary node is lost, each survivor sends its peers the last tag it "
+"received from that node.  The node that received more writes becomes the "
+"synchronization source for the node that received fewer, and DRBD transfers "
+"only the difference.  This transfer is a reconciliation resynchronization."
+msgstr ""
+"リソースが 3 つ以上のノード間でレプリケートされる場合、プライマリ ノードは、"
+"生き残っている 1 つのノードには書き込みを送信したが、もう 1 つのノードには送"
+"信しなかった後に障害が発生する可能性があります。  生き残ったノードは、続行す"
+"る前にそれらの間の差異を解決します。  DRBD は、書き込みストリーム内の位置を"
+"マークする、データ生成タグと呼ばれるリソース全体のカウンターを使用してすべて"
+"の書き込みをスタンプします。  プライマリ ノードが失われた後、各生存者はその"
+"ノードから受け取った最後のタグをピアに送信します。  より多くの書き込みを受信"
+"したノードが、より少ない書き込みを受信したノードの同期ソースとなり、DRBD は差"
+"分のみを転送します。  この転送は調整再同期です。"
+
+#. type: Plain text
+msgid ""
+"The reconciliation runs without intervention, but it has three effects that "
+"you can observe."
+msgstr "調整は介入なしで実行されますが、観察できる 3 つの効果があります。"
+
+#. type: Plain text
+msgid ""
+"DRBD logs the decision on each surviving node, and shows the difference "
+"between the two data generation tags as `o=<offset>`, measured in 512-byte "
+"sectors:"
+msgstr ""
+"DRBD は、生き残っている各ノードの決定をログに記録し、512 バイトのセクターで測"
+"定された 2 つのデータ生成タグ間の差異を `o=<offset>` として表示します。"
+
+#. type: delimited block -
+#, no-wrap
+msgid "Reconciliation resync because 'node-c' disappeared. (o=4096)\n"
+msgstr "Reconciliation resync because 'node-c' disappeared. (o=4096)\n"
+
+#. type: Plain text
+msgid ""
+"In this example, the node that logged the message received 4096 sectors, or "
+"2 MiB, more of the write stream than its peer did."
+msgstr ""
+"この例では、メッセージを記録したノードは、ピアよりも多い 4096 セクター、つま"
+"り 2 MiB の書き込みストリームを受信しました。"
+
+#. type: Plain text
+msgid ""
+"When both survivors received the same writes, no data is transferred, and "
+"DRBD logs the following message instead:"
+msgstr ""
+"両方の生存者が同じ書き込みを受信した場合、データは転送されず、代わりに DRBD "
+"は次のメッセージをログに記録します。"
+
+#. type: delimited block -
+#, no-wrap
+msgid "No reconciliation resync even though 'node-c' disappeared. (o=0)\n"
+msgstr "No reconciliation resync even though 'node-c' disappeared. (o=0)\n"
+
+#. type: Plain text
+msgid ""
+"The two surviving nodes briefly enter the _SyncSource_ and _SyncTarget_ "
+"replication states on the connection between them, although both reported "
+"_UpToDate_ immediately before the failure.  If your monitoring alerts on a "
+"resynchronization in progress, this transfer triggers an alert.  Refer to "
+"<<s-replication-states>> for the replication states."
+msgstr ""
+"生き残った 2 つのノードは、それらの間の接続上で一時的に _SyncSource_ および "
+"_SyncTarget_ レプリケーション状態に入りますが、両方とも障害の直前に "
+"_UpToDate_ を報告しました。  進行中の再同期に関する監視アラートがある場合、こ"
+"の転送によってアラートがトリガーされます。  レプリケーションの状態について"
+"は、<<s-replication-states>> を参照してください。"
+
+#. type: Plain text
+msgid ""
+"A promotion requested while the reconciliation is in progress waits for the "
+"reconciliation to finish, so that DRBD knows which survivor has the more "
+"recent data.  DRBD bounds that wait with the `auto-promote-timeout` resource "
+"option plus the longest ping timeout configured on the connections of the "
+"resource.  A failover triggered at the moment the primary node fails can "
+"therefore take slightly longer than the size of the transfer might suggest."
+msgstr ""
+"調整の進行中にリクエストされたプロモーションは、DRBD がどの生存者がより新しい"
+"データを持っているかを認識できるように、調整が完了するまで待機します。  "
+"「auto-promote-timeout」リソース オプションに加えて、リソースの接続に設定され"
+"た最長の ping タイムアウトを使用して待機する DRBD 境界。  したがって、プライ"
+"マリ ノードに障害が発生した瞬間にフェイルオーバーがトリガーされると、転送サイ"
+"ズが示唆するよりもわずかに時間がかかる可能性があります。"
+
+#. type: Title ====
+#, no-wrap
 msgid "Dealing with permanent node failure"
 msgstr "永続的なノード障害に対処する"
 
@@ -490,6 +592,105 @@ msgid ""
 msgstr ""
 "この時点で、デバイスの完全同期を手動で開始する必要はありません。生き残ったプ"
 "ライマリノードへの接続時に、同期が自動的に開始します。"
+
+#. type: Title ===
+#, no-wrap
+msgid "Dealing with a resynchronization that ends without an UpToDate disk state"
+msgstr "UpToDate ディスク状態を維持せずに終了した再同期への対処"
+
+#. type: Index entry
+msgid "resynchronization"
+msgstr "再同期"
+
+#. type: Plain text
+msgid ""
+"A resynchronization can run to completion and leave the target node with a "
+"disk state other than _UpToDate_.  Read the kernel log on the target node to "
+"determine which of the following two causes applies.  Refer to <<s-disk-"
+"states>> for the disk states."
+msgstr ""
+"再同期は最後まで実行され、ターゲット ノードのディスク状態が _UpToDate_ 以外に"
+"なる可能性があります。  ターゲット ノードのカーネル ログを読んで、次の 2 つの"
+"原因のどちらが該当するかを判断します。  ディスクの状態については、<<s-disk-"
+"states>> を参照してください。"
+
+#. type: Plain text
+msgid ""
+"If the log reports failed blocks, the lower-level device of the target node "
+"returned errors during the transfer, and the disk state of the target node "
+"becomes _Inconsistent_:"
+msgstr ""
+"ログに失敗したブロックが報告されている場合、ターゲット ノードの下位レベルのデ"
+"バイスが転送中にエラーを返し、ターゲット ノードのディスク状態は "
+"_Inconsistent_: になります。"
+
+#. type: delimited block -
+#, no-wrap
+msgid "17 failed blocks\n"
+msgstr "17 failed blocks\n"
+
+#. type: Plain text
+msgid "Treat this as a disk failure and follow <<s-hard-drive-failure>>."
+msgstr ""
+"これをディスク障害として扱い、<<s-hard-drive-failure>> に従ってください。"
+
+#. type: Plain text
+msgid ""
+"If the log reports the following message, the synchronization source was not "
+"a stable node for the whole transfer:"
+msgstr ""
+"ログに次のメッセージが報告される場合、同期ソースは転送全体にわたって安定した"
+"ノードではありませんでした。"
+
+#. type: delimited block -
+#, no-wrap
+msgid "Peer was unstable during resync\n"
+msgstr "Peer was unstable during resync\n"
+
+#. type: Plain text
+msgid ""
+"In DRBD terminology, a node is stable when it is in the primary role, or "
+"when none of the peers it is connected to is in the primary role.  A "
+"secondary node that is connected to a primary node is unstable, because the "
+"primary node can send it new writes at any time.  A resynchronization target "
+"applies this rule only when it has no stable synchronization source of its "
+"own.  A target that is connected to a primary node always has such a source, "
+"so this situation does not happen while every connection in the resource is "
+"up.  It happens when the target node cannot contact the primary node while "
+"its synchronization source can.  The data on the source then changes during "
+"the transfer.  DRBD cannot determine then whether the copy on the target is "
+"current when the transfer finishes.  In this case, DRBD leaves the disk "
+"state of the target node unchanged and does not update the generation "
+"identifiers of that node."
+msgstr ""
+"DRBD の用語では、ノードがプライマリ ロールにある場合、またはノードが接続され"
+"ているどのピアもプライマリ ロールにない場合、ノードは安定しています。  プライ"
+"マリ ノードに接続されているセカンダリ ノードは、プライマリ ノードがいつでも新"
+"しい書き込みを送信できるため、不安定になります。  再同期ターゲットは、独自の"
+"安定した同期ソースがない場合にのみ、このルールを適用します。  プライマリ ノー"
+"ドに接続されているターゲットには常にそのようなソースがあるため、リソース内の"
+"すべての接続が稼働している間はこの状況は発生しません。  これは、同期ソースが"
+"接続できる一方で、ターゲット ノードがプライマリ ノードに接続できない場合に発"
+"生します。  ソース上のデータは転送中に変更されます。  DRBD は、転送が終了した"
+"ときにターゲット上のコピーが最新であるかどうかを判断できません。  この場合、"
+"DRBD はターゲット ノードのディスク状態を変更しないままにし、そのノードの世代"
+"識別子を更新しません。"
+
+#. type: Plain text
+msgid ""
+"To recover, restore the connection between the target node and the primary "
+"node, or the connection between the target node and another node that is a "
+"stable synchronization source.  Because DRBD did not update the generation "
+"identifiers of the target node, it resynchronizes the node again when the "
+"node connects to such a source, and the disk state then transitions to "
+"_UpToDate_.  Refer to <<s-gi-use>> for the part that generation identifiers "
+"play in that decision."
+msgstr ""
+"回復するには、ターゲット ノードとプライマリ ノード間の接続、またはターゲット "
+"ノードと安定した同期元である別のノード間の接続を復元します。  DRBD はターゲッ"
+"ト ノードの世代識別子を更新しなかったため、ノードがそのようなソースに接続する"
+"とノードを再度再同期し、ディスク状態は _UpToDate_ に移行します。  その決定に"
+"おいて世代識別子が果たす役割については、<<s-gi-use>> を参照してください。"
 
 #. type: Title ===
 #, no-wrap
